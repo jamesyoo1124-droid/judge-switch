@@ -1,0 +1,5 @@
+Analysis started 2026-12-07 20:34:19.972216+00:00
+ja-zh 21 197 722 Counter({'included': 23, 'nonprimary': 9, 'sentinel': 3})
+ja-zh main Counter({'different': 169, 'eligible': 84}) 42
+ja-zh common Counter({'different': 169, 'eligible': 84}) 42
+ja-zh equal_doc Counter({'different': 159, 'eligible': 94}) 83

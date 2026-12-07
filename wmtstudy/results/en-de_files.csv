@@ -1,0 +1,58 @@
+direction,file,status,missing_cells,excluded_documents,excluded_segments
+en-de,BERTScore-refA.seg.score,other reference,,,
+en-de,BERTScore-refB.seg.score,included,0,0,0
+en-de,BLCOM-refA.seg.score,nonprimary,,,
+en-de,BLCOM-refB.seg.score,nonprimary,,,
+en-de,BLCOM_1-refA.seg.score,other reference,,,
+en-de,BLCOM_1-refB.seg.score,included,0,0,0
+en-de,BLEU-refA.seg.score,other reference,,,
+en-de,BLEU-refB.seg.score,included,0,0,0
+en-de,BLEURT-20-refA.seg.score,other reference,,,
+en-de,BLEURT-20-refB.seg.score,included,0,0,0
+en-de,COMET-22-refA.seg.score,other reference,,,
+en-de,COMET-22-refB.seg.score,included,0,0,0
+en-de,CometKiwi-XXL-src.seg.score,nonprimary,,,
+en-de,CometKiwi-src.seg.score,included,0,0,0
+en-de,MEE4-refA.seg.score,other reference,,,
+en-de,MEE4-refB.seg.score,included,0,0,0
+en-de,MetricX-24-Hybrid-QE-src.seg.score,included,0,0,0
+en-de,MetricX-24-Hybrid-refA.seg.score,other reference,,,
+en-de,MetricX-24-Hybrid-refB.seg.score,included,0,0,0
+en-de,MetricX-24-QE-src.seg.score,nonprimary,,,
+en-de,MetricX-24-refA.seg.score,nonprimary,,,
+en-de,MetricX-24-refB.seg.score,nonprimary,,,
+en-de,PrismRefMedium-refA.seg.score,other reference,,,
+en-de,PrismRefMedium-refB.seg.score,included,0,0,0
+en-de,PrismRefSmall-refA.seg.score,other reference,,,
+en-de,PrismRefSmall-refB.seg.score,included,0,0,0
+en-de,XCOMET-QE-src.seg.score,included,0,0,0
+en-de,XCOMET-refA.seg.score,other reference,,,
+en-de,XCOMET-refB.seg.score,included,0,0,0
+en-de,XLsimDA-src.seg.score,nonprimary,,,
+en-de,XLsimMqm-src.seg.score,included,0,0,0
+en-de,YiSi-1-refA.seg.score,other reference,,,
+en-de,YiSi-1-refB.seg.score,included,0,0,0
+en-de,bright-qe-src.seg.score,included,0,0,0
+en-de,chrF-refA.seg.score,other reference,,,
+en-de,chrF-refB.seg.score,included,0,0,0
+en-de,chrfS-refA.seg.score,other reference,,,
+en-de,chrfS-refB.seg.score,included,0,0,0
+en-de,damonmonli-refA.seg.score,other reference,,,
+en-de,damonmonli-refB.seg.score,included,0,0,0
+en-de,gemba_esa-src.seg.score,included,0,0,0
+en-de,metametrics_mt_mqm_hybrid_kendall-refA.seg.score,other reference,,,
+en-de,metametrics_mt_mqm_hybrid_kendall-refB.seg.score,included,0,0,0
+en-de,metametrics_mt_mqm_kendall-refA.seg.score,nonprimary,,,
+en-de,metametrics_mt_mqm_kendall-refB.seg.score,nonprimary,,,
+en-de,metametrics_mt_mqm_qe_kendall.seg.s-src.seg.score,included,0,0,0
+en-de,metametrics_mt_mqm_qe_same_source_t-src.seg.score,nonprimary,,,
+en-de,metametrics_mt_mqm_same_source_targ-refA.seg.score,nonprimary,,,
+en-de,metametrics_mt_mqm_same_source_targ-refB.seg.score,nonprimary,,,
+en-de,monmonli-refA.seg.score,nonprimary,,,
+en-de,monmonli-refB.seg.score,nonprimary,,,
+en-de,sentinel-cand-mqm-src.seg.score,sentinel,,,
+en-de,sentinel-ref-mqm-refA.seg.score,sentinel,,,
+en-de,sentinel-ref-mqm-refB.seg.score,sentinel,,,
+en-de,sentinel-src-mqm-src.seg.score,sentinel,,,
+en-de,spBLEU-refA.seg.score,other reference,,,
+en-de,spBLEU-refB.seg.score,included,0,0,0

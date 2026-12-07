@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "Cite the paper for the results and this version of the software for a replay."
+type: software
+title: "Judge Switch: Reproduction software for rank reversals during judge replacement"
+version: 1.0.0
+date-released: 2026-12-08
+doi: 10.5281/zenodo.24955984
+repository-code: "https://github.com/jamesyoo1124-droid/judge-switch"
+license: MIT
+authors:
+  - family-names: Yoo
+    given-names: Jae-hyun
+    orcid: "https://orcid.org/0009-0001-2215-2246"
+preferred-citation:
+  type: unpublished
+  title: "Rank Reversals during Judge Replacement and the Cost of Ruling Them Out"
+  authors:
+    - family-names: Yoo
+      given-names: Jae-hyun
+      orcid: "https://orcid.org/0009-0001-2215-2246"
+  year: 2026
+  doi: 10.5281/zenodo.24955980
+  notes: "Author preprint on Zenodo."

@@ -1,0 +1,76 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"><title>How many keys need review? | Audit planner</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1000px;padding:30px 22px 55px;background:#f4f6f8;color:#142d3b;font:16px/1.55 system-ui,sans-serif}header{border-bottom:2px solid #173b4d;padding-bottom:18px}small,.sub{color:#486474}b,a{color:#006962}h1{font:normal clamp(31px,5vw,49px)/1.14 Georgia;margin:14px 0}h2{font-size:20px;margin:0 0 14px}section,details{padding:22px;margin-top:18px;background:white;border:1px solid #d4dee4;border-radius:12px}summary{cursor:pointer;font-weight:650}button,input,select{font:inherit;border:1px solid #94a8b2;border-radius:7px;padding:8px;background:white;color:inherit;max-width:100%}button{cursor:pointer;padding:9px 16px}button.main{color:white;background:#006962;border-color:#006962}button:disabled{opacity:.45;cursor:default}label{display:flex;flex-direction:column;font-size:14px;gap:5px;flex:1;min-width:130px}.row{display:flex;gap:14px;flex-wrap:wrap;align-items:end}table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}td,th{padding:10px 6px;text-align:right;border-bottom:1px solid #d9e1e6}td:first-child,th:first-child{text-align:left}th{color:#426072;font-size:13px}strong.num{font:32px Georgia;color:#006962}.scroll{overflow:auto}p{margin:10px 0}#err{color:#9a311a}code{background:#edf2f4}footer{font-size:14px;margin-top:20px}a{overflow-wrap:anywhere}@media print{button,input[type=file]{display:none}section,details{break-inside:avoid}}
+</style>
+<header><small>BENCHMARK EVALUATION &nbsp; / &nbsp; LOCAL PILOT 0.1 &nbsp; · &nbsp; JAE-HYUN YOO</small>
+<h1>How many keys need review?</h1>Plan a uniform sample without replacement. The claim is that one designated model keeps at least a tie for first on a fixed table after answer keys are corrected.</header>
+<section><h2>1 &nbsp; Choose a frame</h2>
+<div class="row"><label>Example or manual entry<select id="preset"><option>GSM8K</option><option>SVAMP</option><option>StrategyQA</option><option>Custom</option></select></label><label>Active rows (N)<input id="n" type="number" min="0" max="5000" value="211"></label><label>Fewest edits to lose (k)<input id="k" type="number" min="0" value="2"></label><label>Risk limit (%)<input id="alpha" type="number" min="0.01" max="99.99" step="0.01" value="5"></label><button class="main" id="run">Calculate</button></div>
+<p class="sub" id="source"></p>
+<details><summary>Use your own prediction CSV</summary>
+<p>Use one header row, then one complete item per line. Put the supplied key first, the designated leader second and all rivals after it. Use unique column names. Values must be nonempty canonical answer labels. Matching is case-sensitive after trimming outer spaces. Single-line quoted fields are supported. No weights, partial credit, ties within an answer, exclusions, abstentions or changes to parsing. Each prediction must be a possible replacement key. Decide missing-data rules before import. Limit 5,000 rows and 32 models.</p>
+<p><code>key,leader,rival<br>A,A,B<br>B,B,A<br>B,A,B</code></p>
+<input id="file" type="file" accept=".csv,text/csv"><button id="toy">Try these 3 rows</button>
+<p>All calculations stay in this browser. Export includes counts and row positions. Check these for sensitivity before sharing. The source file is not uploaded.</p></details><div id="err" role="alert"></div></section>
+<section aria-live="polite"><h2>2 &nbsp; Compare review assumptions</h2><div class="scroll"><table><thead><tr><th>Review model</th><th>Minimum keys</th><th>Risk at minimum</th><th>Risk with one fewer</th></tr></thead><tbody id="result"></tbody></table></div>
+<p id="note"></p><p class="sub">For this frame, release the claim only if the audit detects no error and its assumptions hold. The bound controls the unconditional chance of a false release. It gives no posterior confidence and does not validate reviewer skill.</p>
+<button id="save" disabled>Export plan (JSON)</button> <button onclick="window.print()">Print</button></section>
+<section><h2>3 &nbsp; Check the uniform baseline against Table 2</h2>
+<p>Fixed examples only, at 5% risk. The uniform column is recomputed here for three separate frames. The stratified column is transcribed from Table 2 of the preprint and applies only to its specified partitions.</p><div class="scroll"><table><thead><tr><th>Review model</th><th>Uniform by frame</th><th>Total</th><th>Reported stratified total</th></tr></thead><tbody id="reference"></tbody></table></div>
+<p>Order is GSM8K, SVAMP, StrategyQA. Release all three claims together only if all three audits clear. These are planned counts of distinct keys. Actual labor and corrected rankings were not measured. For the stratified optimizer, consult the paper and code.</p></section>
+<details><summary>Assumptions and exact calculation</summary>
+<p>Freeze predictions, rows, key alternatives and candidate models before sampling. Allow each item a single shared correct key chosen independently of constraints on other keys, fixed before the draw. For rival j, let d be the current row score of the leader minus that of j. When predictions differ the maximum loss is d + 1. Identical predictions give zero loss. A row is active if any loss is positive. For each rival, sort losses from largest to smallest. Find the shortest prefix whose sum exceeds the current total margin. The smallest such length across rivals is k. If no reversal is possible, the claim is invariant. A leader already behind is rejected on import.</p>
+<p>Draw q distinct active rows uniformly. At a smallest reversal, the sampled error count H is hypergeometric with population N, k errors and q draws. Extra errors cannot increase the worst clean probability. With perfect detection the risk is P(H=0). With at most one sampled error missed on every draw it is P(H≤1). With at least 99% detection for each erroneous row conditional on its inclusion, maximize the clean probability by filling mass from low H upward under the budget E[H × clean indicator] ≤ 0.01 E[H]. Misses may be dependent. A 99% average across items does not suffice.</p>
+<p>All three risks are monotone in q by uniform thinning. Binary search compares exact integer ratios. Displayed percentages are rounded. An infeasible design cannot reach the target even at a census. A zero result for invariant rankings assumes all admissible replacements were represented. Manual entry requires 1 ≤ k ≤ N or N = k = 0 for an invariant claim. This planner does not draw a sample, check keys, or authorize release.</p></details>
+<footer>Based on J.-h. Yoo, <a href="https://doi.org/10.5281/zenodo.24912629">Auditing benchmark leaders when reviewers can miss answer-key errors</a>, preprint v1, especially Tables 1–2. Pilot implementation prepared with OpenAI assistance. For evaluation only. To report a discrepancy, include the version, counts, assumption and expected result. No sensitive records are needed.</footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), samples=[[211,2],[27,2],[268,8]], names=['Perfect detection','99% per-error floor','At most one miss'],doi='10.5281/zenodo.24912629';
+let state=null, data=null;
+function choose(n,k){if(k<0||k>n)return 0n;k=Math.min(k,n-k);let a=1n;for(let i=1;i<=k;i++)a=a*BigInt(n-k+i)/BigInt(i);return a}
+function risk(N,K,q,m){
+ if(!N)return [0n,1n];
+ const den=choose(N,q),scale=100n*BigInt(N);let budget=BigInt(K*q)*den,used=0n;
+ let h=Math.max(0,q-N+K),end=Math.min(q,K),mass=choose(K,h)*choose(N-K,q-h);
+ for(;h<=end;h++){
+  if(m!==1 && h>(m===0?0:1))break;
+  let cost=BigInt(h)*mass*scale;
+  if(m===1 && cost>budget)return [used*scale*BigInt(h)+budget,den*scale*BigInt(h)];
+  used+=mass;budget-=cost;
+  if(h<end)mass=mass*BigInt(K-h)*BigInt(q-h)/(BigInt(h+1)*BigInt(N-K-q+h+1))
+ }
+ return [used,den]
+}
+function solve(n,k,m,a){let ok=q=>{let [u,v]=risk(n,k,q,m);return 10000n*u<=BigInt(a)*v};if(!ok(n))return null;let l=0,h=n;while(l<h){let t=(l+h)>>1;if(ok(t))h=t;else l=t+1}return l}
+function pct([x,y]){return (Number((x*1000000n+y/2n)/y)/10000).toFixed(4)+'%'}
+function row(id,items){const r=$(id).insertRow();for(const s of items)r.insertCell().textContent=s}
+function clear(){state=null;$('save').disabled=true;$('result').replaceChildren();$('err').textContent='';$('note').textContent=''}
+function calc(){clear();let n=+$('n').value,k=+$('k').value,a=Math.round(100*+$('alpha').value);
+ if(!$('n').value||!$('k').value||![n,k,a].every(Number.isInteger)||n<0||n>5000||k<0||k>n||(!k&&n)||a<1||a>9999||Math.abs(100*+$('alpha').value-a)>1e-8){$('err').textContent='Check N, k and the risk limit. Use integer counts and a percentage from 0.01 to 99.99 with up to two decimals.';return}
+ let results=names.map((name,m)=>{let q=solve(n,k,m,a),p=risk(n,k,q??n,m),prev=q?risk(n,k,q-1,m):null;
+ row('result',[name,q??'Infeasible',q===null?'Census '+pct(p):pct(p),prev?pct(prev):'—']);
+ return {name,minimum:q,risk_at_minimum_or_census:p.map(String),risk_one_fewer:prev&&prev.map(String)}});
+ $('note').textContent=n?'Use only a review assumption your team can justify. An infeasible row means even a full review cannot guarantee this risk limit under that assumption.':'All model predictions agree on every row under this input. No key change can break the tie.';
+ state={version:'0.1',basis:doi,created_utc:new Date().toISOString(),scope:'Uniform active sampling, fixed table, retain at least a tie. Planning only.',source:$('source').textContent,active:n,minimum_reversal:k,risk_limit_basis_points:a,results,import_summary:data,field_notes:{reviewer:'',method_and_independence:'',baseline:'',actual_minutes:null,actual_items:null,decision_before:'',decision_after:'',limitations:'',permission_to_quote:false}};$('save').disabled=false
+}
+function parse(line){let v=[],s='',quote=false,closed=false;for(let i=0;i<line.length;i++){let c=line[i];if(quote){if(c==='"'){if(line[i+1]==='"'){i++;s+='"'}else{quote=false;closed=true}}else s+=c}
+ else if(c===','){v.push(s.trim());s='';closed=false}
+ else if(c==='"'&&!s&&!closed)quote=true;else if(c==='"'||closed&&c.trim())throw Error('Malformed CSV quoting.');else s+=c}
+ if(quote)throw Error('Use single-line fields.');v.push(s.trim());return v}
+function aggregate(raw){let lines=raw.replace(/^\uFEFF/,'').replace(/[\r\n]+$/,'').split(/\r\n|\n|\r/),hdr=parse(lines.shift()),m=hdr.length-2;
+ if(!hdr.every(Boolean)||new Set(hdr).size!==hdr.length||m<1||m>31||!lines.length||lines.length>5000)throw Error('Check the header, model count and row count.');
+ let margins=Array(m).fill(0),ones=margins.slice(),twos=margins.slice(),active=[];
+ lines.forEach((l,i)=>{let v=parse(l);if(v.length!==hdr.length||!v.every(Boolean))throw Error('Check empty or misaligned fields at data row '+(i+1));let [key,p,...rs]=v,any=false;
+ rs.forEach((r,j)=>{let d=Number(p===key)-Number(r===key),c=d+Number(p!==r);margins[j]+=d;if(c===1)ones[j]++;if(c===2)twos[j]++;if(c)any=true});if(any)active.push(i+1)});
+ if(margins.some(x=>x<0))throw Error('The designated leader already trails a rival. Do not release the claim.');
+ let sizes=margins.map((d,j)=>{let t=d+1,b=Math.min(twos[j],Math.ceil(t/2)),u=Math.max(0,t-2*b);return u<=ones[j]?b+u:null});
+ return {rows:lines.length,active_data_rows_one_based:active,margins,minimum_by_rival:sizes,k:active.length?Math.min(...sizes.filter(x=>x!==null)):0}}
+function load(raw,label){clear();data=null;$('preset').selectedIndex=3;$('n').value=$('k').value='';$('source').textContent='Import pending';try{data=aggregate(raw);$('n').value=data.active_data_rows_one_based.length;$('k').value=data.k;$('source').textContent=label+' · '+data.rows+' rows · leader margins in column order '+data.margins.join(', ')+'. Export lists active data rows, numbered from 1 after the header.';calc()}catch(e){$('source').textContent='Import failed';$('err').textContent=e.message}}
+function example(){clear();data=null;$('file').value='';let i=$('preset').selectedIndex;[$('n').value,$('k').value]=samples[i]||['',''];$('source').textContent=i<3?'Published example · '+$('preset').value+' · all seven rivals':'Enter counts computed for one frame.';if(i<3)calc()}
+$('preset').onchange=example;$('run').onclick=calc;$('alpha').oninput=clear;
+for(let id of ['n','k'])$(id).oninput=()=>{clear();data=null;$('file').value='';$('preset').selectedIndex=3;$('source').textContent='Manual counts'};
+$('toy').onclick=()=>{$('file').value='';load('key,leader,rival\nA,A,B\nB,B,A\nB,A,B','Synthetic example')};
+$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;clear();data=null;$('preset').selectedIndex=3;$('n').value=$('k').value='';$('source').textContent='Select a valid file.';if(f.size>2500000){$('err').textContent='Use a file of at most 2.5 MB.';return}try{let raw=await f.text();if($('file').files[0]===f)load(raw,'Local CSV')}catch(e){$('err').textContent='Could not read this file.'}};
+$('save').onclick=()=>{if(!state)return;let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download='audit-plan.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+names.forEach((name,m)=>{let v=samples.map(([n,k])=>solve(n,k,m,500));row('reference',[name,v.join(' / '),v.reduce((a,b)=>a+b,0),[87,102,124][m]])});example()
+</script></html>

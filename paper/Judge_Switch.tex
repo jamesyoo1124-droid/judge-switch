@@ -1,0 +1,455 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx}
+\usepackage[authoryear,round]{natbib}
+\usepackage[hidelinks]{hyperref}
+\setlength{\textwidth}{6.45in}\setlength{\oddsidemargin}{0.025in}
+\setlength{\textheight}{9in}\setlength{\topmargin}{-0.5in}
+\setlength{\emergencystretch}{2em}
+\newtheorem{theorem}{Theorem}\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}\newtheorem{corollary}{Corollary}
+\newcommand{\pos}[1]{[#1]_+}\newcommand{\thf}{\Theta_f}
+\newcommand{\subh}[1]{\par\smallskip\noindent\textbf{#1}\quad}
+\newenvironment{keywords}{\par\noindent\textbf{Keywords.} }{\par}
+\hypersetup{pdfauthor={Jae-hyun Yoo},pdftitle={Rank Reversals during Judge Replacement and the Cost of Ruling Them Out}}
+\begin{document}
+\title{Rank Reversals during Judge Replacement and the Cost of Ruling Them Out}
+\author{Jae-hyun Yoo\\[3pt]\small Independent Researcher, Seoul, Republic of Korea\\
+\small\href{mailto:yoojae@umich.edu}{yoojae@umich.edu}\quad
+\href{https://orcid.org/0009-0001-2215-2246}{ORCID 0009-0001-2215-2246}}
+\date{\small Author preprint $\cdot$ 8 December 2026 $\cdot$ \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}\\[2pt]\href{https://doi.org/10.5281/zenodo.24955980}{10.5281/zenodo.24955980}\\[2pt]Software and Online Appendix 1: \href{https://doi.org/10.5281/zenodo.24955984}{10.5281/zenodo.24955984}}
+\maketitle
+
+\begin{abstract}
+A leaderboard can change winners during a judge replacement even when both complete evaluations agree. For fixed additive scores, we characterize the worst intermediate margin under bounded displacement of a queue and, separately, precedence constraints. When only part of the new evaluation is available, we give sharp decision bounds and characterize the least evidence needed to establish or exclude a reversal when unobserved rankings are unrestricted. At a threshold of one percentage point, some order reverses the common lead in 400 of 573 JuStRank comparisons and 79 of 259 WMT24 comparisons. Mean estimated frequencies under uniform orders on those panels are 0.076\% and 0.432\%. On matched MT-Bench judgments a strict loss is possible but cannot exceed one percentage point. In an exploratory WMT24 replay of 759 comparisons, including 500 with different final winners, the cheapest conclusive subsets average 15.59\% of segments when reversal is possible and 94.91\% when it is impossible. A rule using only initial scores to order review consumes 29.87\% and 95.75\%, respectively. These finite-panel results identify when better review order can reduce rescoring and when the requested guarantee itself requires nearly complete evidence.
+\end{abstract}
+\begin{keywords}
+model evaluation, system ranking, sensitivity analysis, partial identification, query complexity
+\end{keywords}
+
+\section{Introduction}
+Suppose an evaluation team publishes scores after each batch of prompts moves to a replacement judge. The old judge puts system C first. Once rescoring is complete, the new judge also puts C first. Is the team safe to report C as the leader throughout the transition?
+
+Even two prompts suffice to show the difficulty. Let C's margins over a rival be $(0.4,-0.2)$ initially and $(-0.2,0.4)$ after replacement. The total stays at $0.2$ at both endpoints. Replacing the first prompt first gives a temporary margin of $-0.4$. Reversing the order preserves the lead. Applying the same convex mixture to both prompts would conceal the problem.
+
+We distinguish the order in which a leaderboard changes from the order in which a reviewer learns new scores. A team may know a release queue and want to stress-test small deviations. Alternatively, it may want to rule out a reversal under \emph{any} release order using a limited review budget. The latter task can be costly even with perfect foresight about which units to inspect.
+
+Our main contribution is to connect feasible intermediate leaderboards to minimum evidence requirements on the same panel. We return a concrete adverse prefix, derive sharp stopping tests for incomplete data, and compute the exact minimum cost of a conclusive subset on 759 translation comparisons. This lets a reviewer distinguish effort due to poor scheduling from effort intrinsic to an error-free guarantee.
+
+\subh{Design.} Within each comparison we freeze model outputs, eligible units, opponents, normalization and aggregation. Each unit changes judge jointly for all systems. We condition the main reversal analyses on a common unique winner. Partial review fixes only the initial winner. JuStRank and MT-Bench were exploratory. A private timestamp preceded acquisition of WMT24 for the specified analysis. We identify later additions explicitly.
+
+\section{Related Work}
+\subh{Changing judges and changing observations.}
+\citet{gera} study system ranking by LLM judges, and \citet{zheng} compare machine and human preferences. \citet{han} examine whether rankings replicate across providers. We ask what happens between two complete evaluations, even conditional on agreement at the top. \citet{huang} identify influential preferences by studying deletions in Bradley--Terry rankings. We replace whole blocks on a fixed roster and exploit additive margins. A refitted Bradley--Terry estimator need not satisfy our formulas. \citet{yao} study uncertainty in close leaderboard comparisons and deployment decisions. Our event is deterministic conditional on two panels and an allowed queue family.
+
+\subh{Weights and incomplete rankings.} \citet{alz} document leaderboard sensitivity to evaluation choices.
+Changing example weights can move a leaderboard \citep{mishra}. Weight stability intervals are classical in multicriteria analysis \citep{mareschal}. Section~\ref{sec:weights} applies that geometry to a worst margin over judge assignments. With ties split, our normalized opponent score is a rescaled Borda score. Necessary winners and robust elicitation provide close precedents \citep{xia,lu}. In our setting a unit has two recorded alternatives, which need not be the linear extensions of one partial ballot. Units can also be coupled by a queue. To dislodge the designated leader, one rival suffices, even if another system ultimately ranks first.
+
+\subh{Evidence and scheduling.}
+Our offline comparator specializes the cheapest sufficient proof in priced information \citep{charikar}. Stochastic score classification \citep{gkenosis} and active testing \citep{kossen} study the cost of acquiring observations under different targets. Here we ask for a transcript that settles an existential question for every allowed completion, without a probability model for missing scores. The cut reduction, stock-size construction, fractional knapsack relaxation and dynamic programs below use standard optimization arguments. We claim the particular connection to judge replacement and the resulting measurements. We make no general priority claim for those algorithms.
+
+\section{An Exact Bound for a Moving Queue}
+Treat a prompt or a document as one indivisible unit. Freeze $n$ units and additive scores. For the common unique leader $c$ and a rival $j$, let $a_i,b_i$ be the contributions of unit $i$ to the margin $c-j$ under evaluators A and B. Include fixed normalization in these contributions. Put $D=\sum_i a_i$ and $x_i=a_i-b_i$. Both endpoint margins are positive. Switching a set $S$ gives
+\[
+                 M(S)=D-\sum_{i\in S}x_i .
+\]
+At tolerance $\tau\ge0$ a reversal means $M(S)<-\tau$. The same switched set must apply to every system. To detect whether \emph{any} rival can overtake $c$, test each rival separately. A single successful rival supplies a feasible common assignment. Counting how many rivals overtake simultaneously would require a joint calculation.
+
+For exactly $t$ switches without order restrictions, subtract the $t$ largest losses from $D$, including negative losses if necessary. This follows by exchanging selected and unselected entries. All subsets are feasible as prefixes because their members can be placed first. Over all budgets the minimum is $D-\sum_i\max(x_i,0)$. When B receives a fixed fractional weight on every prompt the margin instead interpolates linearly and stays positive.
+\begin{proposition}[Bounded movement]
+Number prompts in the reference queue from 1 to $n$. Allow permutations in which each prompt moves at most $w$ positions, for integer $0\le w\le n-1$. For a prefix length $t$, set $l=\max(0,t-w)$ and $u=\min(n,t+w)$. The smallest achievable margin is
+\[
+ D-\sum_{i=1}^{l}x_i -
+ \operatorname{TopSum}_{t-l}(x_{l+1},\ldots,x_u),
+\]
+where the last term sums the indicated number of largest entries. The formula includes both endpoints and $w=0$.
+\end{proposition}
+\begin{proof}
+Every original position through $l$ must appear by time $t$. No position beyond $u$ can appear. For sufficiency, take any allowed set of $t-l$ middle entries. Move the selected prefix entries to the front in original order and retain the relative order of the rest. If $p_k$ is the original position of the $k$th selected entry, then $k\le p_k\le u-(t-k)\le k+w$. It moves left by $p_k-k\in[0,w]$. Each unselected entry moves weakly right by the number of later selected entries. This is at most $t-l\le w$ because the first $l$ positions were all selected. Thus every such prefix is feasible. Choosing by loss proves the bound.
+\end{proof}
+\subh{Computing a certificate.} The existence of an adverse prefix is monotone in $w$ because the allowed permutations are nested. Its absence certifies safety for every allowed order. First check the unrestricted case and report impossibility if it is safe. Otherwise bisection yields the least displacement, a violating time, a full witness permutation and a bound for every smaller limit. Different times can require different witnesses. The replay uses array partitioning. The following bound counts arithmetic and comparison operations. For large tables one can sweep $t$ with two ordered multisets for selected and remaining window entries. Each step changes the window and the required count by at most a constant, so maintaining the selected sum costs $O(\log n)$ per step. Bisection then takes $O(n\log^2 n)$ time per rival and $O(n)$ space.
+
+\section{What If the Team Controls the Order?}
+\subh{Precedence constraints.} Suppose dependencies form a directed acyclic graph and there is no displacement limit. A possible prefix is precisely a set closed under predecessors. Necessity follows from the ordering rule. For sufficiency, concatenate topological orders of the set and its complement. Maximizing loss over such sets is the classical maximum closure problem \citep{picard}. Use node weights $x_i$. Reverse the precedence arcs so that they run from tasks to prerequisites with capacity greater than $\sum |x_i|$. Connect the source to positive vertices and negative vertices to the sink with capacities $|x_i|$. A minimum cut cannot cross a prerequisite arc. Its capacity equals total positive weight minus selected weight. Repeat the cut for each rival. This gives a polynomial test for a violating prefix of unrestricted size. The same cut does not enforce an exact prefix length. We treat displacement and precedence separately throughout.
+
+\subh{Existence of a safe order.} With a single rival there is always an order that preserves a strict common lead. Make all nonnegative margin changes first. With multiple rivals a different issue arises. Does \emph{one} permutation keep all margins nonnegative at every prefix? This is a sequencing question related to stock size \citep{stock}. The reduction below spells out the translation. We make no priority claim for the underlying scheduling argument.
+\begin{proposition}
+For unrestricted additive integer scores this existence problem is strongly NP-complete even with three systems and the same positive margin vector at both endpoints. The two versions require nonnegative and strictly positive \emph{running} margins, respectively. Individual row margins may have either sign. Here $\tau=0$.
+\end{proposition}
+\begin{proof}
+A proposed permutation has polynomial length. Adding each update and checking both running margins at every prefix takes polynomial time, giving membership in NP. Take a 3-PARTITION instance \citep{gj} with $3m$ positive integers $z_i$ strictly between $B/4$ and $B/2$ summing to $mB$. Start the two leader margins at $(1,2B+1)$. Use one switch with changes $(2z_i,-2z_i)$ for every item and $m$ further switches with changes $(-2B,2B)$. The total change is zero.
+
+Write $s$ for the sum of processed items less $B$ times the number of processed further switches. The margins are $(1+2s,1+2B-2s)$. They are odd. Both are nonnegative precisely when $0\le s\le B$, in which case both are positive. Each further switch must therefore occur at $s=B$ and return the state to zero. The intervening items sum to $B$ and their sizes force triples. The $m$ resets consume the full item sum, so no items remain after the final reset. Conversely any valid partition gives a safe order. Only existence is preserved.
+
+To realize the margins as scores, assign both initial margins to the first of the $4m$ existing rows and zero to the others. Add the specified changes to obtain the B margins row by row. In a row with desired margins $(p,q)$ give the leader score $K$ and its rivals $K-p,K-q$ under the corresponding evaluator. A common $K=4B+2$ suffices for nonnegative scores. The magnitudes are polynomial in $B$. This preserves strong hardness.
+\end{proof}
+The construction encodes a two-sided inventory constraint, with one margin for each side. The reduction allows general additive contributions. It leaves open the complexity for the particular discrete rank scores below. The existence calculation is a diagnostic of dependence on update order. A fair evaluation should declare its actual scheduling rule before inspecting comparative outcomes.
+
+\section{What Can Partial Rescoring Establish?}
+Let $c$ now be fixed by A alone. Reveal B on a set $R$ of units. Restore the rival index $j$ and write $a_{ij},b_{ij}$ for weighted contributions. Suppose scores in each unit lie in $[0,1]$ before weighting by $w_i>0$, where $\sum_i w_i=1$. Hence a margin lies in $[-w_i,w_i]$. The unseen feasible set is a Cartesian product of unit-level score sets. Each set must allow copying the entire A vector and must also allow ranking any chosen rival first and $c$ last, attaining the lower extreme. Normalized opponent scores on a complete roster permit both choices.
+
+\begin{proposition}[Sharp bounds with missing scores]
+Let $\mathcal F$ be a fixed, nonempty family of permitted switched sets. Define
+\[
+ G(b)=\min_{j\ne c,\,S\in\mathcal F}
+ \left(\sum_{i\notin S}a_{ij}+\sum_{i\in S}b_{ij}\right).
+\]
+On revealed units retain the observations. On unseen units put $b^-_{ij}=-w_i$ and $b^+_{ij}=w_i$. If $\mathcal F$ is unrestricted, one may use $b^+_{ij}=a_{ij}$ instead. The bounds $G(b^-)\le G(b)\le G(b^+)$ hold, and the lower endpoint is attainable. For unrestricted switches the upper endpoint $G(b^+)$ is also attainable.
+\end{proposition}
+\begin{proof}
+The minimum is coordinatewise nondecreasing. At a minimizing rival and set for $b^-$, rank that rival first and $c$ last on the unseen switched units. This attains the lower value even if the artificial lower table itself is infeasible across rivals. For unrestricted switches the objective reduces to $\min_j\sum_i\min(a_{ij},b_{ij})$. Copying A everywhere unseen simultaneously maximizes every such sum. With restricted sets, the artificial upper table can require incompatible rankings. For example, if the sole unit is unseen and must switch and there are three systems with normalized strict Borda scores, the best achievable minimum lead is $1/2$, whereas the artificial upper table gives 1. With unconstrained unit scores in the full cube, setting the leader to one and all rivals to zero would attain the upper table.
+\end{proof}
+
+Writing $m_{ij}=\min(a_{ij},b_{ij})$, the unrestricted endpoints are
+\[
+ L=\min_j\left[\sum_{i\in R}m_{ij}-\sum_{i\notin R}w_i\right],\qquad
+ U=\min_j\left[\sum_{i\in R}m_{ij}+\sum_{i\notin R}a_{ij}\right].
+\]
+If $L\ge-\tau$, no completion permits a reversal. If $U<-\tau$, every completion permits one. In fact the revealed units alone give a witness by switching wherever B hurts the minimizing comparison. Otherwise both verdicts remain possible. Equality is safe under the strict threshold. These are attainable extrema. Discrete scores need not realize every intervening value.
+
+\subh{When to use the bounds.} This decision concerns whether any mixture can defeat the designated A leader. It includes full replacement. Conditioning on a known B winner would restrict completions and could lower the work required. The pilot therefore begins without this information. The complete-roster extremes need separate justification for unbalanced pairwise ballots such as MT-Bench.
+
+\section{A Lower Bound That Applies to Every Reveal Order}
+A long review can reflect an unfortunate queue. To separate this explanation from a limit imposed by the data, fix a fully observed negative case, $G\ge-\tau$, and consider how little a reviewer could have revealed while still proving that conclusion. The proof must hold for all completions consistent with the revealed values under Section 5. No distributional error allowance or information about the B endpoint is available.
+
+\begin{proposition}[Necessary review effort]
+Assume unrestricted switches. Let $z_{ij}=w_i+m_{ij}\ge0$ and let $d_i>0$ denote review cost. For each rival define
+\[
+ H_j=\min_{0\le y_i\le1}
+ \left\{\sum_i d_i y_i:\ \sum_i z_{ij}y_i\ge1-\tau\right\}.
+\]
+Every error-free, completion-valid negative review of this table costs at least $H=\max_j H_j$, regardless of its order or adaptive selection rule.
+\end{proposition}
+\begin{proof}
+For a revealed set $R$, the lower margin for rival $j$ equals $-1+\sum_{i\in R}z_{ij}$. If this is below $-\tau$, an unseen completion witnesses a reversal by Proposition 3. Thus the indicator of $R$ satisfies every displayed constraint. Each separate fractional optimum is a lower bound on its cost. Taking the largest preserves validity. This argument applies to each realized transcript on which the procedure certifies absence.
+\end{proof}
+
+\subh{Computation and check.} If $1-\tau\le0$, zero suffices. Otherwise sort by decreasing $z_{ij}/d_i$ and take units until the target is reached, taking a fraction of the last unit as needed. Exchanging cost from a smaller ratio to a larger one proves optimality. Feasibility follows from the full negative table. The calculation takes $O(n\log n)$ per rival. For the last positive ratio set $\lambda=d_i/z_{ij}$. The matching dual value is
+\[
+ \lambda(1-\tau)-\sum_i\max\{0,\lambda z_{ij}-d_i\}.
+\]
+The replay checks equality in rational arithmetic. A second implementation optimizes omitted mass with a linear programming solver.
+
+\subh{Interpretation.} The exact offline certificate cost uses one binary vector satisfying every rival constraint. Allowing fractional units and optimizing separately can make $H$ strictly smaller. It is a retrospective lower bound, generally unavailable when choosing the next unit. With $d_i=w_i$ in WMT24 it measures the fraction of segments read. A probabilistic decision, structural assumptions on missing rankings, or auxiliary labels could change the bound.
+
+
+\subsection{Exact Minimum Evidence on a Completed Panel}
+Fix a realized B table. A certificate is a revealed set whose observed B values force the true verdict on every allowed completion. Let $d(R)=\sum_{i\in R}d_i$. This offline benchmark may select a different set for every realized table.
+
+\begin{proposition}[Minimum certificates]\label{prop:exact}
+Under unrestricted switches and the completion assumptions above, the least cost on a negative table is
+\[
+ C_-=\min_R\{d(R):\ \sum_{i\in R}z_{ij}\ge 1-\tau\quad\text{for every }j\ne c\}.
+\]
+On a positive table, put $D_j=\sum_i a_{ij}$ and $g_{ij}=a_{ij}-m_{ij}$. The least cost is
+\[
+ C_+=\min_{j\ne c}\ \min_R\{d(R):\ \sum_{i\in R}g_{ij}>D_j+\tau\},
+\]
+with an empty minimum equal to infinity.
+\end{proposition}
+\begin{proof}
+A negative verdict is forced exactly when $L\ge-\tau$, since the lower completion is attainable. Rearranging gives the simultaneous constraints. A positive verdict is forced exactly when $U<-\tau$, since copying A on unseen units attains $U$. Expanding $U=\min_j(D_j-\sum_{i\in R}g_{ij})$ gives the second formula. Revealing a minimizing set first attains its cost on this table. No cheaper prefix can decide. The identity is pointwise and grants no single policy advance knowledge of the minimizing set.
+\end{proof}
+
+This is a bound on any transcript required to certify its decision. It also applies almost surely to a randomized policy that terminates and is correct with probability one for each completion in our finite ranking model. Couple runs by a common random seed and intersect the finitely many probability-one correctness events. On that intersection, identical transcripts give identical decisions, so each terminal transcript must certify its answer. A policy allowed a positive error probability falls outside this argument.
+
+\subh{Computation.} For positive tables with integer costs, keep the largest attainable gain for each rival and budget. With zero initial values and the take term omitted when $b<d_i$, the recursion is
+\[
+ T_i(b)=\max\{T_{i-1}(b),g_{ij}+T_{i-1}(b-d_i)\}.
+\]
+The first budget whose attainable gain strictly exceeds $D_j+\tau$ gives the optimum for that rival. This takes $O(n\sum_i d_i)$ arithmetic operations per rival. In our application $d_i$ counts segments. In the primary WMT24 analysis, normalized margins have common denominator $Q=2(K-1)M$, where $M$ is the segment count. For $\tau=0.01$ the positive integer gain target is $QD_j+\lfloor Q/100\rfloor+1$. Negative coverage requires at least $\lceil 99Q/100\rceil$ in the same units.
+
+For negative tables we solve a binary covering problem and verify the proposed subset by integer sums. To rule out every cheaper subset, branch on inclusion and exclusion with budget one segment below the candidate. At each node the same recursion bounds the remaining attainable coverage for each outstanding constraint. Prune if even one target cannot be met. Also test a nonnegative integer combination of the constraints chosen using rounded linear-program dual weights. Its validity follows from nonnegativity alone. Every surviving branch is checked. Worst-case search can be exponential. An independent implementation checks the complementary maximum omitted cost and recomputes scores from raw decimals.
+
+\section{Switching Automated Judges in JuStRank}
+JuStRank \citep{gera} supplies 1,512,000 score slots for 48 evaluator configurations, 63 systems and 500 Arena-Hard prompts. Configurations include different scoring formats for the same judge. There are 1,199 nonfinite slots. For each unordered pair we retain prompts finite for all 63 systems under both judges. Each system receives two points per lower-scored opponent and one per tied opponent on that prompt. Divide the total by $124n$ for a share in $[0,1]$. This common scale fixes the system roster and avoids mixing different raw score units. We do not refit a Bradley--Terry model.
+
+Of the 1,128 pairs, two involve an endpoint tie for first and 553 name different unique leaders. The 573 eligible pairs retain 366--491 prompts each. In 160 pairs, at zero tolerance, switching at most $\lfloor n/100\rfloor$ prompts from at least one endpoint can dislodge the shared leader. In 322 pairs, at most $\lfloor n/20\rfloor$ suffice. Among 30 eligible pairs using the same underlying judge model, 29 allow a reversal. Restricting all configurations to the same 269 complete prompts changes eligibility to 420 pairs, of which 310 allow a reversal.
+\begin{table}[htbp]\centering\small
+\begin{tabular}{rrr}\toprule
+Rival advantage required & Pairs admitting a witness & Random paths ever crossing\\
+(percentage points, strict) & out of 573 & out of 146,688\\\midrule
+0 & 467 & 9,224\\
+0.5 & 445 & 878\\
+1 & 400 & 111\\
+2 & 285 & 0\\
+5 & 144 & 0\\\bottomrule
+\end{tabular}
+\caption{JuStRank sensitivity to the required rival advantage.}\end{table}
+We use 256 uniform permutations per eligible pair with a seeded generator. For provably impossible pairs assign zero events analytically. The primary event checks all prefix lengths and all rivals along the same permutation. The path distribution varies substantially. Across 147 pairs at least one sampled path reverses. In 30 pairs at least half do. At the other extreme, the median pair has zero sampled reversals. Shared judges and prompts make these descriptive denominators dependent. They cannot estimate prevalence across future benchmarks.
+
+\subh{A queue chosen without the replacement scores.} Order prompts by the starting evaluator's gap between its two highest within-prompt rank scores, smallest first, breaking ties by prompt ID. Both directions give 1,146 queues. A reversal occurs in 78 as written, versus 66 with the largest gap first and 61 under ascending prompt ID alone. These are retrospective rules. The analysis conditions on endpoint agreement and complete data. The gap rule is an illustrative scheduling proxy, with no claim that it approximates production practice.
+
+The strict zero threshold makes very small differences visible. The one-point sensitivity check shows why a user should state the material margin and the reporting schedule in advance.
+
+\section{Queue Sensitivity and a Worked Example}
+\begin{figure}[htbp]\centering\includegraphics[width=\linewidth]{queue.pdf}\caption{Left, cumulative number of small-gap-first queues for which some allowed permutation dislodges the common winner. Right, a selected example near the earliest violation at displacement five. Each curve is a pointwise lower bound on the margin. The example is intended for arithmetic replication.}\end{figure}
+\begin{table}[htbp]\centering\small
+\begin{tabular}{lrrrrrrr}\toprule
+Movement limit & 0 & 1 & 5 & 10 & 25 & 50 & Unrestricted\\\midrule
+Queues with a witness & 78 & 89 & 129 & 177 & 275 & 400 & 934\\\bottomrule
+\end{tabular}
+\caption{Number of directed JuStRank queues allowing any strict loss.}\end{table}
+In 51 additional directed queues, moving each prompt no more than five positions suffices. There are 212 queues for which no permutation works. Among the other 934 the median minimum displacement is 63 positions. Movement limits refer to the farthest any one prompt moves. Many prompts may move at once.
+
+\subh{Reproduce the right panel.} Open the Judge Switch HTML calculator in Online Appendix 1 and use the bundled example from \texttt{first/results/demo.csv}. The endpoints are Eurus-RM-7b (Reward) and llama-3-1-70b-instruct (Likert). The common winner, athene-70b-0725, leads yi-large-preview by 1,188 and 113 integer units at the endpoints on 490 prompts. All limits through four preserve the comparison. At five a feasible order gives margin $-20$ at switch 421. The exported permutation can be checked by direct summation. This small advantage is only $20/(124\cdot490)$, about 0.033 percentage points. It would fail a one-point materiality screen.
+
+The CSV holds two columns per evaluator computed in the original 63-system roster. Recomputing ranks on just two systems would change the experiment. The browser checks one comparison at a time. The Python replay checks all rivals, including the minimality of the reported displacement across rivals.
+
+\subh{Implementation check.} For each length from one through eight we generated 25 integer loss vectors. Direct enumeration of every permutation agreed with the queue bound at 6,000 combinations of vector, movement limit and prefix length. We checked witness feasibility as well as the objective value. These are internal checks.
+
+\section{From GPT-4 to Human Votes in MT-Bench}
+MT-Bench \citep{zheng} supplies 2,400 GPT-4 decisions and 3,355 human votes. Orient pairs by model name and match question, turn and unordered model pair. All matched conversations agree after orientation. The 1,814 matched cells include 853 with one human vote. Assign a win one point, a loss zero and a tie half, including inconsistent GPT-4 ties. Average human votes within a cell. For each system divide by its own fixed number of participating cells. This weights cells equally within a system. Opponent mixes can differ. Each switch replaces all matched cells of one question, keeping both turns together where present.
+
+The matched analysis has one evaluator pair and 80 question IDs. One point is 0.01 on the difference of the two fixed-denominator win shares. All six systems have the same full order at the endpoints on the matched frame. Here GPT-4 leads Claude-v1 by 13.743 percentage points with the automated judge and 6.311 with the human panel. A strict reversal is feasible for every exact budget from 33 to 58 questions inclusive. The worst margin is about $-0.644$ points. Thus a one-point loss is impossible in this frame. No other rival can overtake GPT-4. This is an archival comparison with possible self-preference. Human votes are a second measurement, with no presumption of ground truth.
+\begin{table}[htbp]\centering\small
+\begin{tabular}{lrrr}\toprule
+Frame & Cells & Fewest switches & Paths with a reversal\\\midrule
+Matched & 1,814 & 33 & 0\\
+Keep machine scores on unmatched cells & 2,400 & none & 0\\
+First turn & 910 & 30 & 0\\
+Second turn & 904 & 15 & 124\\
+At least two human votes & 961 & none & 0\\
+Drop inconsistent machine ties & 1,524 & 24 & 0\\
+Remove battles involving GPT-4 & 1,236 & 20 & 28\\\bottomrule
+\end{tabular}
+\caption{MT-Bench frame sensitivity at zero tolerance. Counts refer to 20,000 paths per row.}\end{table}
+Each row uses the same 20,000 seeded question permutations. Zero entries in the path column include analytic zeros when the loss is impossible. A count of zero alone does not certify impossibility. In the last row Claude-v1 wins both endpoints. Restricting the sample changes the population, denominators and sometimes the ordering. It does not identify a causal effect of self-preference. The fallback row keeps 586 machine-only decisions at both endpoints.
+\subh{What would a team conclude?} A team monitoring every strict change could flag this panel after inspecting the 33-question witness. A team acting only on losses above one point would reach a negative verdict without simulation once it has the full tables. Keeping machine decisions wherever human votes are missing rules out even a strict loss. The frame, threshold and observation schedule are each part of the question.
+
+
+\section{Switching Translation Metrics by Document}
+\subh{Prespecified analysis.} We used the WMT24 archive \citep{wmt}. Its automatic metrics include methods outside LLM judging. We construct rankings of translation systems. The official shared task evaluates metrics under its own procedures. Our target is the fraction of eligible direction--configuration pairs admitting a loss strictly above one normalized percentage point.
+
+For each direction we fixed the toolkit roster after excluding references, human systems and listed outliers. We kept available primary automatic segment scores with the standard reference (refB, refA, refA in the order English to German, English to Spanish, Japanese to Chinese) or source-only suffix, excluding sentinel metrics. This retained 23 configurations per direction and excluded 34, 12 and 12 files. We used the toolkit's higher-is-better convention throughout. Each segment contributes the normalized opponent score of Section 7 with divisor $2(K-1)$ for $K$ systems. We compared source decimals exactly, averaged over segments and switched every system and segment in a document together.
+
+A missing required cell would remove its entire document for that pair. No retained cell was missing. Restricting to documents complete across all configurations gave identical results. Each direction contributed 253 unordered comparisons. Of 759 total, 500 had different endpoint winners and none had a tie for first. The remaining 259 define the primary denominator.
+
+\begin{table}[htbp]\centering\small
+\begin{tabular}{lrrrrrr}\toprule
+Direction & Systems & Docs & Segments & Eligible & Any loss & Loss $>1$ pp\\\midrule
+English to German &25&171&998&94&43&32\\
+English to Spanish &22&171&998&81&15&5\\
+Japanese to Chinese &21&197&722&84&55&42\\\midrule
+Pooled comparisons &&&&259&113&79\\\bottomrule
+\end{tabular}
+\caption{WMT24 counts by direction. Both loss columns count eligible pairs with a feasible reversal.}\end{table}
+\subh{An illustrative witness.} In English to German, Unbabel-Tower70B leads TranssionMT by 2.259 points under BLCOM\_1-refB and 6.893 under CometKiwi-src. Switching the specified 77 documents first gives a margin of $-195/15{,}968$, or $-1.221$ points. The accompanying witness lists identify every switched document.
+
+\subh{Orders.} Start with the lexically earlier filename and compare integer cross-products at the strict threshold. Archive order crosses one point in 5 of 259 comparisons and reverse order in 3. At halfway alone, the counts are 4 and 2. For any strict loss the corresponding counts are 15 and 9 ever, then 7 and 6 halfway. Uniform paths cross one point in only 11 comparisons in our draws. English to German, English to Spanish and Japanese to Chinese contribute 1,115, 1 and 1,175 hits, out of 192,512, 165,888 and 172,032 paths respectively. The pooled frequency thus obscures substantial concentration.
+
+\subh{Weight sensitivity.} The planned alternative averages within documents first and then weights documents equally. Losses above one point are possible in 58/76, 38/74 and 83/94 comparisons, or 179/244 pooled (73.36\%). Any strict loss is possible in 195/244. Eligibility changes. In a post hoc check excluding the canary block and recomputing winners, the corresponding one-point counts are 79/259 by segment and 184/250 by document.
+
+\section{Which Weighting Rules Preserve the Lead?}\label{sec:weights}
+\subh{Post hoc matched comparison.} Keep a direction and evaluator pair only when the same system uniquely wins under both evaluators and both weighting rules. Of 173 such comparisons, 63 never cross one point under either rule, 83 admit a crossing only with equal document weights, one only with equal segment weights, and 26 under both. Short documents receive larger relative weight under equal document averaging. The paired counts do not by themselves identify which documents drive a change.
+
+\subh{An exact interval.} For document $i$ of length $\ell_i$, let
+\[
+ w_i(t)=(1-t)\frac{\ell_i}{\sum_k\ell_k}+t\frac1n,\qquad 0\le t\le1.
+\]
+Endpoint leaders remain unique throughout by linearity of each endpoint comparison. Write $v_{ij}$ for the smaller of A's and B's \emph{unweighted} within-document mean margins over rival $j$. For \emph{unrestricted} document switches, each rival can be considered separately. Because the weight is nonnegative and common to both evaluators, the minimum for that rival is $\sum_i w_i(t)v_{ij}$, affine in $t$. Thus the weights excluding any loss above $\tau$ form the closed interval, possibly empty,
+\[
+ I=[0,1]\cap\bigcap_{j\ne c}\{t:\ \sum_i w_i(t)v_{ij}\ge-\tau\}.
+\]
+Intersect the half-lines using exact fractions, with a constant inequality contributing either all weights or none. The pooled number of flagged pairs need not be monotone in general.
+
+\subh{Restricted release orders.} With any fixed family $\mathcal F$, each particular rival and allowed set still gives an affine function of $t$. Minimizing over sets can give a concave piecewise-affine function even for one rival. For example, take two units in a fixed order, weights $(t,1-t)$, one rival, and unweighted margins $(0.2,0.6)$ under A and $(0.6,0.2)$ under B. The middle prefix has margin $0.6$, and the worst is $\min(0.6-0.4t,0.2+0.4t)$. Safety still requires an intersection of closed half-lines, now indexed by both rival and allowed set. This observation does not give an efficient enumeration for every family.
+\begin{table}[htbp]\centering\small
+\begin{tabular}{lrrrrrr}\toprule
+Direction & Matched & $t=0$ & $1/4$ & $1/2$ & $3/4$ & $1$\\\midrule
+English to German &45&1&4&12&19&27\\
+English to Spanish &64&1&1&5&17&28\\
+Japanese to Chinese &64&25&36&47&50&54\\\midrule
+Pairs admitting a loss $>1$ pp &173&27&41&64&86&109\\\bottomrule
+\end{tabular}
+\caption{Matched WMT24 comparisons. The last five columns count losses above one point that are possible at the specified weight.}\end{table}
+\begin{figure}[htbp]\centering\includegraphics[width=\linewidth]{weights.pdf}\caption{Left, fractions between successive exact breakpoints. Right, a Japanese-to-Chinese example with Claude-3.5 leading under BERTScore-refA and PrismRefMedium-refA. The safe interval includes its endpoints (rounded labels). All five tabulated weights miss it.}\end{figure}
+
+In 25 of the 26 comparisons vulnerable under both pure rules, every intermediate rule also permits a reversal. The remaining comparison is the example in Figure 2. Its interval runs from approximately 0.136397 to 0.147229. At the lower boundary DLUT\_GTCOM binds. At the upper boundary Gemini-1.5-Pro binds. At $t=0.14$ the worst margin is $-0.99374$ points. Multiple rivals are essential for an interior safe interval under unrestricted switches. Choosing a weight after seeing the winner would change the evaluation target. The interval serves as a sensitivity diagnostic.
+
+\section{How Soon Can a Team Stop Rescoring?}
+\subh{Exploratory WMT24 replay.} We mask B and reveal whole documents in archive order. Both revealing and switching operate on entire documents, including all their segments and systems. We aggregate margins within documents before taking the smaller margin. Each comparison starts with the unique A winner and uses segment weights. All 759 qualify, including 500 with a different final winner. All tables were retrospectively known to be complete. At each step we ask whether \emph{some} mixture can defeat the A winner by more than one point. Every stopping verdict agreed with full evaluation. The reveal order controls what the reviewer knows. The mixture being tested can use any subset of documents.
+
+\begin{table}[htbp]\centering\small
+\begin{tabular}{lrrr}\toprule
+Population & Comparisons & Mean segments read & Median\\\midrule
+All A winners &759&57.46\%&57.01\%\\
+\quad Reversal possible &579&44.86\%&45.43\%\\
+\quad Reversal ruled out &180&97.99\%&100.00\%\\\midrule
+Same endpoint winner (post hoc) &259&86.85\%&97.19\%\\
+\quad Reversal possible &79&61.47\%&60.39\%\\\bottomrule
+\end{tabular}
+\caption{Mean and median fractions of segments revealed in archive order.}\end{table}
+Across the 759 comparisons the mean fraction of documents read was 51.17\% and the median was 31.58\%. A full pass was necessary along this order in 99 cases. After one quarter, one half and three quarters of documents (rounded down), 483, 325 and 272 comparisons remained unresolved. Within the same-winner subset the counts were 248, 233 and 217. The latter subset cannot be identified at the start.
+
+\subh{Could a different order help? A post hoc bound.} We applied Proposition 4 to the 180 negative cases, counting segments once per revealed document. For 161 cases the necessary fraction is at least 90\%. For 97 it is at least 95\%. Means below weight each comparison equally.
+\begin{table}[htbp]\centering\small
+\begin{tabular}{lrrr}\toprule
+Direction & Negative cases & Mean lower bound & Archive order\\\midrule
+English to German &62&95.32\%&98.30\%\\
+English to Spanish &76&93.16\%&96.76\%\\
+Japanese to Chinese &42&97.04\%&99.75\%\\\midrule
+Pooled &180&94.81\%&97.99\%\\\bottomrule
+\end{tabular}
+\caption{Fractional lower bound on review effort in negative cases.}\end{table}
+\begin{figure}[htbp]\centering\includegraphics[width=\linewidth]{cost.pdf}\caption{Necessary and observed fractions. The fractional relaxation bounds the mean possible improvement over archive order by 3.18 percentage points (rounded). The integer calculation below tightens this bound to 3.08. The bound concerns segment counts. Time, price and cross-comparison reuse were not measured.}\end{figure}
+
+
+\subsection{Exact Optima and a Rule Using Only Initial Scores (Post Hoc)}
+For each of the 759 tables, we used Proposition~\ref{prop:exact} to compute the minimum cost of a conclusive review. We also tested a simple rule that does not see B when selecting the order. Pick the rival with the smallest initial total gap, breaking ties in frozen roster order. Visit documents in descending order of $a_{ij}/w_i$ for that rival, breaking ties by archive position. This prioritizes places where A favors the incumbent and the margin has room to fall. Equivalently it ranks the maximum possible drop $a_{ij}+w_i$ per unit weight. The stopping test still checks every rival after each reveal. The rule was chosen after inspecting aggregate results.
+
+\begin{table}[htbp]\centering\small
+\begin{tabular}{lrrrrr}\toprule
+Verdict & Count & Offline minimum & A only & Uniform & Archive\\\midrule
+Possible &579&15.59&29.87&44.59&44.86\\
+Ruled out &180&94.91&95.75&97.22&97.99\\
+Possible, common winner only &79&16.90&49.49&69.69&61.47\\\bottomrule
+\end{tabular}
+\caption{Mean percentage of segments revealed by review strategy.}\end{table}
+Each cost entry is a mean percentage of segments revealed, giving each comparison equal weight. The final row is a subset of the first and is identifiable only retrospectively. In this subset the initial-score order reduced review in 65 comparisons and increased it in 14 relative to archive order. The appendix at the end of this preprint also breaks down the results by language direction. Uniform review uses 256 new permutations per comparison. Monte Carlo standard errors in row order are 0.014, 0.005 and 0.051 percentage points. This simulation randomizes the \emph{review} order. Every verdict still ranges over all possible release orders.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=.95\linewidth]{oracle.pdf}
+\caption{Distributions of review cost by verdict. Each line sorts its own fractions. The lower curve allows the reviewer to choose the cheapest conclusive subset with knowledge of both tables. The A-only rule orders documents without replacement scores.}\label{fig:oracle}
+\end{figure}
+
+For negative cases the exact mean exceeds the fractional bound by 0.10 percentage points. Archive order exceeds the exact mean by 3.08 points. The A-only rule closes 2.24 of those points and leaves 0.84 points on average. In 98 of 180 cases even the cheapest certificate requires at least 95\% of segments. The positive cases leave substantially more room for improvement. All differences use the unrounded per-comparison fractions. Every procedure required to certify its verdict, including adaptive ones, faces the same offline floor on the negative cases. The A-only rule helped in 555 of 579 positive cases and hurt in 24. It helped in 179 negative cases and tied in one.
+
+\subh{Reverse direction (post hoc).} On the 259 common-winner comparisons, reversing A and B preserves whether a reversal exists, since switched sets correspond to their complements. It changes the evidence available at the start. On the 79 positive cases the reverse starting-score rule averaged 52.29\% versus 70.51\% in archive order. It used more segments in 11 cases and tied in one. On the 180 negative cases the corresponding means were 95.81\% and 97.99\%. No savings in money or elapsed time follow without a cost model for inference, batching and reuse across comparisons.
+
+\section{What to Report During a Judge Change}
+A team needs to specify its decision before choosing a diagnostic. Table 9 places all three archives on the same strict threshold while keeping their comparison units separate. A percentage point is 0.01 on each constructed share scale. The meaning of that scale differs across panels.
+
+\begin{table}[htbp]\centering\small
+\begin{tabular}{lrrr}\toprule
+Panel & Comparisons allowing loss $>1$ pp & Uniform paths crossing & Mean\\\midrule
+JuStRank &400/573&111/146,688&0.0757\%\\
+MT-Bench matched &0/1&0/20,000&exact zero\\
+WMT24 by segment &79/259&2,291/530,432&0.4319\%\\\bottomrule
+\end{tabular}
+\caption{Strict one-point comparisons. Each archive retains its own unit and denominator.}\end{table}
+
+\subh{Reading the two denominators.} The first numerical column asks if a violating order exists for each eligible comparison. The next counts paths that cross at least once. We average within comparison and give comparisons equal weight within each archive. Impossible events contribute exact zeros. Without the one-point requirement, the JuStRank and WMT24 path frequencies rise to 6.288\% and 2.482\%. Their ordering thus depends on the effect size. No pooled prevalence across archives is estimated.
+
+\subh{Reporting schedules.} For WMT24, checking only halfway through each path catches 463 one-point crossings instead of 2,291, and 3,454 strict losses instead of 13,164. For JuStRank only 24 comparisons showed any sampled one-point crossing. A small overall frequency can coexist with substantial sensitivity to the chosen pair and to the reporting times. Zero sampled events can also coexist with an exact witness, as on MT-Bench at zero tolerance.
+
+\subh{Simulation precision.} For $P$ comparisons with $R$ independent draws each and within-comparison fractions $\hat p_k$, we use
+\[
+ \widehat{\mathrm{se}}(\bar p)=\frac1P
+ \sqrt{\sum_k \hat p_k(1-\hat p_k)/(R-1)}.
+\]
+At one point the estimated Monte Carlo errors are 0.00683 and 0.00792 percentage points for JuStRank and WMT24. At zero they are 0.04540 and 0.01357. Within each archive we initialized separate pseudorandom streams for distinct comparison pairs and checked seed uniqueness. We treat streams as independent in the simulation calculation. Within a pair we reuse paths across rivals and thresholds. Contrasts between those thresholds would need their paired covariance. We make no independence assumption across MT-Bench frames, which deliberately share paths. Rare events can yield a zero plug-in error. For a single prespecified comparison with zero hits in $R$ independent draws, the exact one-sided 95\% binomial upper limit is $1-0.05^{1/R}$, about 1.16\% for 256 draws. This is a pointwise illustration. These errors quantify simulation variability only. Comparisons share prompts, systems and evaluators.
+
+\subh{Operational use.} Freeze the unit of change, missing-data rule, system roster, meaningful margin and publication checkpoints. Compute the endpoint gaps. If a mixed report could change a decision, publish both complete evaluations alongside it or delay that report. Record the actual queue and any moves. A witness identifies specific units to inspect. It cannot establish that a judge is correct or that a real operator follows a uniform order.
+
+\section{Limitations, Provenance and Replication}
+\subh{Scope.} Conditioning on a common unique winner removes many comparisons, particularly in WMT24. Each result concerns the retained units and the constructed additive score. Different opponents, nonrandom missingness, model self-preference and dependence across related prompts can matter. Repeated model calls, deployment queues and human labor were not observed. A related answer-key study \citep{yoo} addresses sampling under imperfect error detection. Its false-release guarantee does not transfer to judge replacement.
+
+\subh{Next test.} On a fresh archive, fix the weighting rule and document groups before seeing B. Compare archive order, a recorded operational queue, longest-document-first and seeded random orders. Measure documents, segments and elapsed review time separately, stratifying results by final verdict. Use the lower bound to quantify how much improvement remains possible in negative cases. Test whether the concentration by language direction and the narrow interval in Section 11 recur. No such prospective test is reported here.
+
+\subh{What was fixed.} JuStRank and MT-Bench informed the WMT24 protocol. Its primary outcome, two weighting rules, completeness check and permutation analysis were specified before this WMT24 run. The masking pilot was designated exploratory. The matched comparison, weight interpolation, canary exclusion, selected examples and restriction of the pilot to common winners are post hoc. The original pilot used the partial-information interval. After inspecting the data, we derived bounds on review cost, computed exact optima, tested the initial-score order and reversed the review direction.
+
+On 8 December 2026 (Korea time, UTC+9), an RFC 3161 authority timestamped the private protocol digest at 05:30:58. Local logs record archive acquisition from 05:31:32 to 05:32:10, a second timestamp binds the input inventory at 05:33:36, and analysis began at 05:34:19. A third receipt at 05:44:49 covers the earlier WMT24 results manifest. The exact certificate, weight interpolation and review-order extensions lie outside those receipts. Receipts establish digest existence by a time. The protocol was privately timestamped without public preregistration. The original protocol text retains its pre-receipt status.
+
+\subh{Reproducibility.} Online Appendix 1 contains pinned sources, derived comparisons, feasible sets and code. The JuStRank replay uses 256 PCG64 permutations per pair with seed $20261208+100i+j$ for zero-based lexical indices $i<j$. MT-Bench reuses 20,000 permutations with seed 1729. WMT24 uses 2,048 per comparison, seeded by the first eight SHA-256 bytes of the direction and full filenames joined by vertical bars, interpreted big-endian. Threshold decisions use exact arithmetic.
+
+Separate internal implementations checked 777 JuStRank witnesses across two frames, 762 WMT24 witnesses across three frames, the masking decisions, and the post hoc intervals and cost bounds. The archive replays reproduced the derived tables. We recomputed the 759 offline optima and both deterministic stopping costs with separate code. These are internal checks. We checked one inconsistent solver status by disabling presolve and exhaustively enumerating feasible omissions. Both checks confirmed the original integer answer.
+
+
+\subh{Data and code.} Online Appendix 1 provides acquisition instructions, locked revisions and hashes, code, derived tables and document witnesses. We transformed the \href{https://huggingface.co/datasets/ibm-research/justrank_judge_scores}{JuStRank scores} under CDLA-Permissive-2.0 and reoriented, filtered and recombined \href{https://huggingface.co/datasets/lmsys/mt_bench_human_judgments}{MT-Bench judgments} under \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}. WMT uses \href{https://github.com/google-research/mt-metrics-eval/tree/68a481aea1a787392d55af8f76ac8ef40c5f4664}{pinned toolkit metadata} and the WMT24 subtree of the \href{https://data.statmt.org/wmt26/mt-metrics-eval-v2.tgz}{source archive}. The replay validates 463 selected inputs. Original datasets remain with their providers.
+
+\section{Conclusion}
+Agreement of complete evaluations can coexist with an intermediate reversal. Its practical importance depends on the allowed updates, the size of the loss and the reporting schedule. The more consequential distinction for a reviewer is the verdict being certified. In this translation panel, selecting evidence more carefully often helped find a witness, while even a reviewer with advance knowledge needed nearly the entire panel on average to rule one out. Testing that asymmetry on an independently chosen panel is the next empirical question.
+
+\section*{Disclosures}
+
+
+\subh{Use of generative AI.} OpenAI ChatGPT and Codex helped develop candidate mathematical arguments, wrote and ran analysis code, checked results and drafted the manuscript. Google Gemini reviewed a text summary of selected arguments and results. Its comments prompted further checks of the assumptions, simulation streams and sensitivity to weighting. The computational checks were internal. The author has verified the proofs, computations and references and takes full responsibility for the manuscript.
+
+\subh{Funding and competing interests.} The author received no external financial or in-kind support for this work and reports no competing interests.
+\begin{thebibliography}{99}
+\bibitem[Alzahrani et al.(2024)]{alz}
+N. Alzahrani, H. Alyahya, Y. Alnumay, S. AlRashed, S. Alsubaie, Y. Almushayqih, F. Mirza, N. Alotaibi, N. Al-Twairesh, A. Alowisheq, M. S. Bari, and H. Khan. \href{https://aclanthology.org/2024.acl-long.744/}{When benchmarks are targets. Revealing the sensitivity of large language model leaderboards}. In \emph{ACL}, pages 13787--13805, 2024.
+\bibitem[Charikar et al.(2002)]{charikar}
+M. Charikar, R. Fagin, V. Guruswami, J. Kleinberg, P. Raghavan, and A. Sahai.
+\href{https://doi.org/10.1006/jcss.2002.1828}{Query strategies for priced information}.
+\emph{Journal of Computer and System Sciences}, 64:785--819, 2002.
+\bibitem[Freitag et al.(2024)]{wmt}
+M. Freitag, N. Mathur, D. Deutsch, C.-K. Lo, E. Avramidis, R. Rei, B. Thompson, F. Blain, T. Kocmi, J. Wang, D. I. Adelani, M. Buchicchio, C. Zerva, and A. Lavie.
+\href{https://aclanthology.org/2024.wmt-1.2/}{Are LLMs breaking MT metrics? Results of the WMT24 metrics shared task}. In \emph{WMT}, 2024.
+\bibitem[Garey and Johnson(1979)]{gj}
+M. R. Garey and D. S. Johnson. \emph{Computers and Intractability. A Guide to the Theory of NP-Completeness}. Freeman, 1979. Problem SP15.
+\bibitem[Gera et al.(2025)]{gera}
+A. Gera, O. Boni, Y. Perlitz, R. Bar-Haim, L. Eden, and A. Yehudai.
+\href{https://aclanthology.org/2025.acl-long.34/}{JuStRank. Benchmarking LLM judges for system ranking}. In \emph{ACL}, pages 682--712, 2025.
+\bibitem[Gkenosis et al.(2018)]{gkenosis}
+D. Gkenosis, N. Grammel, L. Hellerstein, and D. Kletenik.
+\href{https://arxiv.org/abs/1806.10660}{The stochastic score classification problem}. arXiv:1806.10660, 2018.
+\bibitem[Han and Kim(2026)]{han}
+S. Han and M. Kim. \href{https://arxiv.org/abs/2611.04090}{Swapping the judge changes the ranking. A preregistered study of cross-provider replication in LLM-judged system comparisons}. arXiv:2611.04090, 2026.
+\bibitem[Huang et al.(2026)]{huang}
+J. Huang, Y. Shen, D. Wei, and T. Broderick.
+\href{https://proceedings.iclr.cc/paper_files/paper/2026/hash/92d777fb721936613b6444b07c4ffc18-Abstract-Conference.html}{Dropping just a handful of preferences can change top large language model rankings}. In \emph{ICLR}, 2026.
+\bibitem[Kellerer et al.(1998)]{stock}
+H. Kellerer, V. Kotov, F. Rendl, and G. J. Woeginger.
+\href{https://doi.org/10.1287/opre.46.3.S1}{The stock size problem}. \emph{Operations Research}, 46:S1--S12, 1998.
+\bibitem[Kossen et al.(2021)]{kossen}
+J. Kossen, S. Farquhar, Y. Gal, and T. Rainforth.
+\href{https://proceedings.mlr.press/v139/kossen21a.html}{Active testing. Sample-efficient model evaluation}. In \emph{ICML}, 2021.
+\bibitem[Lu and Boutilier(2020)]{lu}
+T. Lu and C. Boutilier. \href{https://doi.org/10.1016/j.artint.2019.103203}{Preference elicitation and robust winner determination for single- and multi-winner social choice}. \emph{Artificial Intelligence}, 2020. Article 103203.
+\bibitem[Mareschal(1988)]{mareschal}
+B. Mareschal. \href{https://doi.org/10.1016/0377-2217(88)90254-8}{Weight stability intervals in multicriteria decision aid}. \emph{European Journal of Operational Research}, 33:54--64, 1988.
+\bibitem[Mishra and Arunkumar(2021)]{mishra}
+S. Mishra and A. Arunkumar. \href{https://doi.org/10.1609/aaai.v35i15.17599}{How robust are model rankings? A leaderboard customization approach for equitable evaluation}. In \emph{AAAI}, pages 13561--13569, 2021.
+\bibitem[Picard(1976)]{picard}
+J.-C. Picard. \href{https://doi.org/10.1287/mnsc.22.11.1268}{Maximal closure of a graph and applications to combinatorial problems}. \emph{Management Science}, 22:1268--1272, 1976.
+\bibitem[Xia and Conitzer(2011)]{xia}
+L. Xia and V. Conitzer. \href{https://doi.org/10.1613/jair.3186}{Determining possible and necessary winners under common voting rules given partial orders}. \emph{Journal of Artificial Intelligence Research}, 41:25--67, 2011.
+\bibitem[Yao et al.(2026)]{yao}
+Z. Yao, H. Zhang, L. Song, H. Yao, R. Fu, J. Sun, C. Wei, L. Jiang, G. Yang, and S. Wang.
+\href{https://arxiv.org/abs/2612.04061}{RankCert. Certifying close comparisons in AI leaderboards with FDR-controlled deployment decisions}. arXiv:2612.04061, 2026.
+\bibitem[Yoo(2026)]{yoo}
+J.-h. Yoo. \href{https://doi.org/10.5281/zenodo.24912629}{Auditing benchmark leaders when reviewers can miss answer-key errors}. Zenodo preprint, 2026.
+\bibitem[Zheng et al.(2023)]{zheng}
+L. Zheng, W.-L. Chiang, Y. Sheng, S. Zhuang, Z. Wu, Y. Zhuang, Z. Lin, Z. Li, D. Li, E. P. Xing, H. Zhang, J. E. Gonzalez, and I. Stoica.
+\href{https://arxiv.org/abs/2306.05685}{Judging LLM-as-a-judge with MT-Bench and Chatbot Arena}. In \emph{NeurIPS}, 2023.
+\end{thebibliography}
+
+\clearpage
+\section*{Online Appendix 1. When does review order matter?}
+Each entry is the mean percentage of segments needed to establish whether the initial winner can fall behind by more than one percentage point. Documents can switch in any order. Comparisons receive equal weight. Both breakdowns are retrospective.
+
+\begin{center}
+\begin{tabular}{llrrrrr}
+\toprule
+Final winners & Reversal & Pairs & Archive & Initial & Uniform & Minimum\\
+\midrule
+Different & Possible & 500 & 42.24 & 26.77 & 40.63 & 15.38\\
+Same & Possible & 79 & 61.47 & 49.49 & 69.69 & 16.90\\
+Same & Ruled out & 180 & 97.99 & 95.75 & 97.22 & 94.91\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Among the 79 comparisons where the reversal can only be temporary, ordering by initial scores saved work in 65 and increased it in 14 relative to archive order. The mean saving was 11.98 percentage points. Even with hindsight, excluding a reversal required almost all segments on average in the 180 negative cases.
+
+\begin{center}
+\begin{tabular}{llrrrrr}
+\toprule
+Direction & Reversal & Pairs & Archive & Initial & Uniform & Minimum\\
+\midrule
+en $\to$ de & Possible & 191 & 47.82 & 32.70 & 45.58 & 16.29\\
+en $\to$ de & Ruled out & 62 & 98.30 & 96.08 & 97.50 & 95.40\\
+en $\to$ es & Possible & 177 & 45.79 & 29.54 & 43.75 & 17.60\\
+en $\to$ es & Ruled out & 76 & 96.76 & 94.44 & 96.09 & 93.28\\
+ja $\to$ zh & Possible & 211 & 41.40 & 27.59 & 44.41 & 13.26\\
+ja $\to$ zh & Ruled out & 42 & 99.75 & 97.62 & 98.85 & 97.14\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The initial-score rule orders documents by the incumbent's advantage per segment over the closest initial rival. Uniform averages 256 random review orders per comparison. Minimum uses both score tables to select the cheapest conclusive subset. The two fixed orders and random review use no advance knowledge of the final winner. Comparisons reuse systems, judges and documents.
+
+\subsection*{Reproducing the tables}
+Download the \href{https://doi.org/10.5281/zenodo.24955984}{versioned software archive} and extract it. Run \texttt{python stratify.py} in \texttt{wmtstudy} with the listed dependencies. The repository README maps every table and figure to the corresponding scripts. To check the worked queue example without installing packages, open \texttt{first/Judge\_Switch.html} locally.
+\end{document}

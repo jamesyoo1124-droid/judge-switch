@@ -1,0 +1,5 @@
+Analysis started 2026-12-07 20:34:19.972317+00:00
+en-de 25 171 998 Counter({'included': 23, 'other reference': 16, 'nonprimary': 14, 'sentinel': 4})
+en-de main Counter({'different': 159, 'eligible': 94}) 32
+en-de common Counter({'different': 159, 'eligible': 94}) 32
+en-de equal_doc Counter({'different': 177, 'eligible': 76}) 58

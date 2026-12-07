@@ -1,0 +1,20 @@
+{
+  "en-de": {
+    "document_n": 82,
+    "document_positive": 64,
+    "segment_n": 94,
+    "segment_positive": 32
+  },
+  "en-es": {
+    "segment_n": 81,
+    "segment_positive": 5,
+    "document_n": 74,
+    "document_positive": 38
+  },
+  "ja-zh": {
+    "document_n": 94,
+    "document_positive": 82,
+    "segment_n": 84,
+    "segment_positive": 42
+  }
+}

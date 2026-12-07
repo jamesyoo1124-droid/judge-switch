@@ -1,0 +1,8 @@
+frame,cells,A_winner,B_winner,same_order,first_loss,ever,trials
+matched,1814,gpt-4,gpt-4,True,33,0,20000
+fallback,2400,gpt-4,gpt-4,True,,0,20000
+turn1,910,gpt-4,gpt-4,True,30,0,20000
+turn2,904,gpt-4,gpt-4,True,15,124,20000
+multi,961,gpt-4,gpt-4,False,,0,20000
+consistent,1524,gpt-4,gpt-4,True,24,0,20000
+no_self,1236,claude-v1,claude-v1,True,20,28,20000
